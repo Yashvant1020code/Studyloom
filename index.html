@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studyloom · My planner</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#202d29;--muted:#65746e;--paper:#fff;--bg:#f6f7f3;--line:#e1e6df;--accent:#17664e;--soft:#e4f1e9}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+body.dark{color-scheme:dark;--paper:#1d2926;--ink:#f4f6ef;--bg:#121c19;--muted:#afbeb6;--line:#34453f;--soft:#28493e;--accent:#78dcaf}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+nav,main{max-width:1170px;margin:auto;padding:0 4%}
+nav,.row,.tools,.entry,.brand{display:flex;align-items:center;gap:10px}
+nav{min-height:76px;flex-wrap:wrap;padding-block:12px}
+.brand{font-size:23px;letter-spacing:-1px;font-weight:740;margin-right:auto}
+.brand svg{width:35px}
+button,input,textarea,select{font:inherit;color:inherit;border-radius:10px;padding:10px 14px;background:var(--paper);border:1px solid var(--line);min-width:0}
+button{font-size:14px;font-weight:600;cursor:pointer}
+button:hover{border-color:var(--accent);filter:brightness(.96)}
+.primary,.day.active{background:var(--accent);color:var(--paper);border-color:transparent}
+.row{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font:normal clamp(34px,5vw,49px)/1.2 Georgia,serif;letter-spacing:-1.6px}
+h2{font-size:19px;letter-spacing:-.4px}
+small,.muted{color:var(--muted);font-size:13px}
+.intro{margin:36px 0 24px}
+.intro p{margin-top:6px;color:var(--muted)}
+.panel,dialog{border-radius:19px;background:var(--paper);border:1px solid var(--line);padding:23px;color:var(--ink)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:17px}
+.day{padding:10px 0;border:0;background:var(--bg);font-weight:500;font-size:13px}
+.day b{display:block;font-size:21px}
+.day i{display:block;margin:4px auto 0;width:6px;height:6px;border-radius:50%}
+.grid{display:grid;grid-template-columns:1.85fr 1fr;gap:20px;margin:20px 0 38px;align-items:start}
+aside{display:grid;gap:18px}
+.entry{border-top:1px solid var(--line);padding:17px 0;gap:14px}
+.entry:last-child{padding-bottom:0}
+.entry input{width:21px;height:21px;cursor:pointer;accent-color:var(--accent);margin:0;flex:none}
+.task{padding:0;border:0;text-align:left;flex:1;overflow-wrap:anywhere;font-size:16px}
+.task small{font-weight:400;display:block;margin-top:4px;white-space:pre-line}
+.tag{display:inline-block;font-size:12px;padding:3px 9px;border-radius:6px;margin-bottom:6px}
+.done strong{text-decoration:line-through;color:var(--muted)}
+.link{color:var(--accent);background:none;border:0;padding:5px}
+.track{background:var(--line);height:8px;border-radius:8px;margin:15px 0 8px;overflow:hidden}
+.track div{background:var(--accent);height:100%}
+.timer{background:#183f36;color:white;position:relative;overflow:hidden}
+.timer svg{position:absolute;bottom:0;right:0;width:49%;pointer-events:none}
+.timer button{color:#193e34;background:#d8f5a6;border:0}
+.timer .link{color:white;background:transparent}
+#clock{font:46px/1.4 Georgia;font-variant-numeric:tabular-nums;margin:7px 0 12px}
+dialog{width:min(455px,94vw);max-height:90dvh}
+dialog::backdrop{background:#112e295c;backdrop-filter:blur(3px)}
+label{display:block;margin:13px 0;font-size:14px;font-weight:600;flex:1;min-width:0}
+label :is(input,select,textarea){display:block;width:100%;margin-top:5px;font-weight:400}
+form .row label{margin:3px 0}
+option{background:var(--paper)}
+.empty{padding:40px 5px;text-align:center;color:var(--muted)}
+.choice{display:block;text-align:left;width:100%;margin-top:12px;overflow-wrap:anywhere}
+.choice small{display:block;font-weight:400}
+#notice{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:12px;padding:12px 20px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.panel{padding:16px}.intro{margin:22px 0 16px}.week{gap:3px}button{padding:9px}.brand{font-size:19px}.brand svg{width:28px}nav{gap:5px}.entry{gap:9px}.tools{gap:5px}h2{font-size:16px}.day{font-size:12px}.intro p{font-size:13px}}
+</style>
+<header><nav>
+<div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="12" fill="#17664e"/><path d="M8 11Q15 11 20 16Q25 11 32 11V26Q25 26 20 31Q15 26 8 26Z" fill="#daf5aa"/><path d="M20 15V31" stroke="#17664e" stroke-width="2"/></svg>Studyloom</div>
+<button onclick="templates()">Templates</button><button onclick="settings()">Settings</button>
+</nav></header>
+<main>
+<div class="row intro"><div><h1 id="title"></h1><p id="sub"></p></div><button class="primary" onclick="edit()">＋ Add task</button></div>
+<section class="panel">
+<div class="row"><h2 id="month"></h2><div class="tools">
+<button aria-label="Previous week" onclick="move(-7)">‹</button><button onclick="selectDay(today())">Today</button><button aria-label="Next week" onclick="move(7)">›</button></div></div>
+<div id="week" class="week"></div>
+</section>
+<div class="grid">
+<section class="panel"><div class="row"><h2 id="heading"></h2><button class="link" onclick="pickDate()">Go to date</button></div>
+<div id="summary" class="muted" style="margin:4px 0 18px"></div><div id="tasks"></div></section>
+<aside>
+<section class="panel timer">
+<svg viewBox="0 0 155 190" fill="none" aria-hidden="true"><circle cx="111" cy="46" r="25" fill="#ffcd83"/>
+<path d="M0 190Q70 164 95 118T155 73V190" fill="#528c73"/><path d="M35 190Q65 130 155 145V190" fill="#98c69c"/><path d="M66 190Q110 145 155 159V190" fill="#d8efac"/>
+<path d="M34 50l9 4 8-8M59 27l7 3 6-6" stroke="#efface" stroke-width="2"/></svg>
+<h2>Focus timer</h2><div id="clock"></div>
+<button id="start" onclick="toggle()">▶ Start</button> <button class="link" onclick="reset()">Reset</button>
+</section>
+<section class="panel"><div class="row"><h2>Weekly goal</h2><button class="link" onclick="settings()">Edit</button></div><div id="goal"></div></section>
+</aside></div>
+</main>
+<dialog id="modal"><form id="form"></form></dialog><div hidden role="status" id="notice"></div>
+<script>
+const $=id=>document.getElementById(id)
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const pad=n=>String(n).padStart(2,'0')
+const iso=d=>[String(d.getFullYear()).padStart(4,'0'),pad(d.getMonth()+1),pad(d.getDate())].join('-')
+const today=()=>iso(new Date())
+const date=s=>new Date(s+'T12:00:00')
+function plus(s,n){const d=date(s);d.setDate(d.getDate()+n);return iso(d)}
+const fmt=(s,o)=>date(s).toLocaleDateString('en-GB',o)
+const duration=m=>[m>=60?Math.floor(m/60)+'h':'',m%60?m%60+'m':''].join(' ').trim()||'0m'
+const sum=ts=>ts.reduce((s,t)=>s+t.minutes,0)
+const plans=[
+ ['College evening',[
+ ['DBMS','Practice SQL joins','17:00',45,'#b2d8ff'],
+ ['Python','Solve two array problems','18:00',45,'#c6e8bb'],
+ ['Statistics','Work through probability examples','19:00',30,'#ffd3ac'],
+ ['Revision','Recall today’s key ideas','21:00',15,'#e4caff']]],
+ ['Exam revision',[
+ ['Revision','Recall one unit without notes','09:00',30,'#e4caff'],
+ ['Practice','Solve a past paper','10:00',90,'#ffda95'],
+ ['Review','Correct mistakes and retry','13:00',45,'#a3e5db']]],
+ ['AI & coding',[
+ ['DSA','Trace and implement binary search','16:00',45,'#bdd7ff'],
+ ['Data science','Clean a dataset with pandas','17:00',45,'#a3e5db'],
+ ['Project','Document results and commit code','18:00',25,'#ffcfbf']]]
+]
+function build(rows,day){
+ return rows.map(([subject,title,time,minutes,color,notes=''])=>({subject,title,time,minutes,color,notes,day,done:false}))
+}
+let selected=today(), db, toastId
+function notify(s){$('notice').textContent=s;$('notice').hidden=false;clearTimeout(toastId);toastId=setTimeout(()=>$('notice').hidden=true,3500)}
+const storageKey='studyloom-v1'
+try{db=JSON.parse(localStorage.getItem(storageKey))}catch{}
+db??={name:'My study plan',hours:12,focus:25,dark:false,week:1,custom:[],tasks:build(plans[0][1],selected),sample:true}
+function save(){
+ try{localStorage.setItem(storageKey,JSON.stringify(db))}
+ catch{alert('Browser storage unavailable. Changes will last only until you close this page.')}
+ render()
+}
+function selectDay(d){selected=d;render()}
+function move(n){selectDay(plus(selected,n))}
+function daily(){return db.tasks.filter(t=>t.day===selected).sort((a,b)=>a.time.localeCompare(b.time))}
+function render(){
+ document.body.classList.toggle('dark',db.dark)
+ $('title').textContent=db.name
+ $('sub').innerHTML=db.sample?'Editable starter plan · <button class="link" onclick="blank()">Start empty</button>':'Your schedule · Saved in this browser'
+ $('month').textContent=fmt(selected,{month:'long',year:'numeric'})
+ const first=plus(selected,-((date(selected).getDay()-db.week+7)%7))
+ const days=Array.from({length:7},(_,i)=>plus(first,i))
+ $('week').innerHTML=days.map(d=>`<button class="day ${selected===d?'active':''}" aria-pressed="${selected===d}" onclick="selectDay('${d}')">${fmt(d,{weekday:'short'})}<b>${date(d).getDate()}</b><i style="background:${db.tasks.some(t=>t.day===d)?'currentColor':'transparent'}"></i></button>`).join('')
+ $('heading').textContent=fmt(selected,{weekday:'long',day:'numeric',month:'short'})
+ const tasks=daily(), count=tasks.filter(t=>t.done).length
+ $('summary').textContent=count+' of '+tasks.length+' complete · '+duration(sum(tasks))+' planned'
+ $('tasks').innerHTML=tasks.map(t=>{
+ const i=db.tasks.indexOf(t)
+ return `<div class="entry ${t.done?'done':''}"><input type="checkbox" aria-label="Complete ${esc(t.title)}" ${t.done?'checked':''} onchange="db.tasks[${i}].done=this.checked;save()">
+ <button class="task" onclick="edit(${i})"><span class="tag" style="background:${t.color};color:#203238">${esc(t.subject)}</span><br><strong>${esc(t.title)}</strong><small>${t.time} · ${duration(t.minutes)}${t.notes?'\n'+esc(t.notes):''}</small></button>
+ <button class="link" onclick="edit(${i})">Edit</button></div>`
+ }).join('')||'<div class="empty">No sessions planned.<br><button class="link" onclick="templates()">Choose a template</button> or <button class="link" onclick="edit()">Add a task</button></div>'
+ const week=db.tasks.filter(t=>days.includes(t.day)), done=sum(week.filter(t=>t.done)), percent=Math.round(done*100/(60*db.hours))
+ $('goal').innerHTML=`<div class="track"><div style="width:${Math.min(percent,100)}%"></div></div><div class="row"><strong>${duration(done)} / ${db.hours}h</strong>${percent}%</div><small>${duration(sum(week))} planned this week</small>`
+}
+function blank(){
+ if(confirm('Remove the starter tasks, including any completion marks?')){
+ db.tasks=[];db.sample=false;save()
+ }
+}
+const closeBtn='<button type="button" aria-label="Close" onclick="$(\'modal\').close()">✕</button>'
+function dialog(title,html,submit){
+ $('form').innerHTML='<div class="row"><h2>'+title+'</h2>'+closeBtn+'</div>'+html
+ $('form').onsubmit=e=>{
+ e.preventDefault()
+ if(submit && submit(Object.fromEntries(new FormData(e.target)))!==false){$('modal').close();save()}
+ }
+ $('modal').showModal()
+}
+const field=(label,key,v,type='text',attr='')=>`<label>${label}<input required name="${key}" type="${type}" value="${esc(v)}" ${attr}></label>`
+const dayField=()=>field('Date','day',selected,'date','min="1000-01-01" max="9998-12-31"')
+function pickDate(){dialog('Choose a day',dayField()+'<button class="primary">Go</button>',f=>{selected=f.day})}
+function edit(i=-1){
+ const t=db.tasks[i]||{title:'',subject:'',time:'17:00',minutes:45,color:'#b2d8ff',notes:''}
+ dialog(i<0?'New study task':'Edit task',
+ field('Task','title',t.title,'text','maxlength="120"')+
+ '<div class="row">'+field('Subject','subject',t.subject,'text','list="subjects" maxlength="40"')+
+ '<datalist id="subjects">'+[...new Set(db.tasks.map(x=>x.subject))].map(s=>'<option value="'+esc(s)+'"></option>').join('')+'</datalist>'+
+ field('Label colour','color',t.color,'color','style="height:44px"')+'</div>'+
+ dayField()+'<div class="row">'+field('Start','time',t.time,'time')+field('Minutes','minutes',t.minutes,'number','min="1" max="1440"')+
+ `</div><label>Notes<textarea name="notes" maxlength="2000">${esc(t.notes)}</textarea></label>
+ <div class="row"><button class="primary">Save task</button>${i<0?'<label><select name="repeat"><option value="1">Once</option><option value="7">Daily for a week</option><option value="4">Weekly for 4 weeks</option></select></label>':'<button type="button" onclick="removeTask('+i+')">Delete</button>'}</div>`,
+ f=>{
+ if(!f.title.trim()||!f.subject.trim()){alert('Enter a task and subject.');return false}
+ const {repeat,...item}=f
+ item.minutes=Number(item.minutes)
+ if(i>=0)Object.assign(t,item)
+ else for(let n=0;n<Number(repeat);n++)db.tasks.push({...item,day:plus(item.day,n*(repeat==='4'?7:1)),done:false})
+ selected=f.day;db.sample=false
+ })
+}
+function removeTask(i){
+ if(confirm('Delete this task?')){db.tasks.splice(i,1);db.sample=false;$('modal').close();save()}
+}
+function templates(){
+ const all=plans.concat(db.custom)
+ dialog('Study templates','<p class="muted">Add sessions to '+selected+'. Existing tasks stay in place.</p>'+
+ all.map(([name,rows],i)=>`<button class="choice" type="button" onclick="applyPlan(${i})">${esc(name)}<small>${rows.length} tasks · ${duration(rows.reduce((s,r)=>s+r[3],0))} · ${esc(rows.map(r=>r[0]).join(', '))}</small></button>${i>=plans.length?'<button type="button" class="link" onclick="removePlan('+(i-plans.length)+')">Delete template</button>':''}`).join('')+
+ (daily().length?field('Save this day as a template','name','','text','maxlength="60"')+'<button class="primary">Save template</button>':''),f=>{
+ if(!f.name?.trim())return false
+ db.custom.push([f.name,daily().map(t=>[t.subject,t.title,t.time,t.minutes,t.color,t.notes])])
+ notify('Template saved')
+ })
+}
+function removePlan(i){if(confirm('Delete this template? Scheduled tasks will remain.')){db.custom.splice(i,1);save();templates()}}
+function applyPlan(i){
+ const rows=build(plans.concat(db.custom)[i][1],selected)
+ const fresh=rows.filter(t=>!daily().some(u=>u.title===t.title&&u.time===t.time&&u.subject===t.subject))
+ db.tasks.push(...fresh);if(fresh.length)db.sample=false
+ $('modal').close();save();notify(fresh.length+' tasks added')
+}
+function settings(){
+ dialog('Planner settings',field('Planner name','name',db.name,'text','maxlength="36"')+
+ field('Weekly goal (hours)','hours',db.hours,'number','min="0.5" max="168" step="0.5"')+
+ field('Focus timer (minutes)','focus',db.focus,'number','min="1" max="180"')+
+ `<label>Week starts on<select name="week"><option value="1">Monday</option><option value="0" ${db.week?'':'selected'}>Sunday</option></select></label>
+ <label>Appearance<select name="theme"><option>Light</option><option ${db.dark?'selected':''}>Dark</option></select></label>
+ <button class="primary">Save settings</button>`,f=>{
+ const restart=db.focus!==+f.focus
+ Object.assign(db,{name:f.name.trim()||'My study plan',hours:+f.hours,focus:+f.focus,week:+f.week,dark:f.theme==='Dark'})
+ if(restart)reset()
+ })
+}
+let end=0,left
+function display(){
+ $('clock').textContent=pad(Math.floor(left/60))+':'+pad(left%60)
+ $('start').textContent=end?'Ⅱ Pause':left===db.focus*60?'▶ Start':left?'▶ Resume':'▶ Restart'
+}
+function reset(){end=0;left=db.focus*60;display()}
+function toggle(){
+ if(end){left=Math.max(0,Math.ceil((end-Date.now())/1000));end=0}
+ else{if(!left)reset();end=Date.now()+left*1000}
+ display()
+}
+setInterval(()=>{
+ if(!end)return
+ left=Math.max(0,Math.ceil((end-Date.now())/1000))
+ if(!left){end=0;notify('Focus session complete. Take a break!')}
+ display()
+},250)
+reset();save()
+</script>
+</html>
