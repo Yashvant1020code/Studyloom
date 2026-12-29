@@ -58,10 +58,15 @@ option{background:var(--paper)}
 .choice small{display:block;font-weight:400}
 #notice{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:12px;padding:12px 20px}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.panel{padding:16px}.intro{margin:22px 0 16px}.week{gap:3px}button{padding:9px}.brand{font-size:19px}.brand svg{width:28px}nav{gap:5px}.entry{gap:9px}.tools{gap:5px}h2{font-size:16px}.day{font-size:12px}.intro p{font-size:13px}}
+.topics{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.topics button{max-width:100%;overflow-wrap:anywhere;border:0;font-size:13px;padding:7px 11px;color:#203238}
+.topicName{overflow-wrap:anywhere;min-width:0;flex:1}
+.danger{color:#b43b35;background:#fff2ef;border:0}
+@media(max-width:520px){.brand{width:100%}.entry{gap:6px}.link{font-size:13px}}
 </style>
 <header><nav>
 <div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="12" fill="#17664e"/><path d="M8 11Q15 11 20 16Q25 11 32 11V26Q25 26 20 31Q15 26 8 26Z" fill="#daf5aa"/><path d="M20 15V31" stroke="#17664e" stroke-width="2"/></svg>Studyloom</div>
-<button onclick="templates()">Templates</button><button onclick="settings()">Settings</button>
+<button onclick="topics()">Topics</button><button onclick="templates()">Templates</button><button onclick="settings()">Settings</button>
 </nav></header>
 <main>
 <div class="row intro"><div><h1 id="title"></h1><p id="sub"></p></div><button class="primary" onclick="edit()">＋ Add task</button></div>
@@ -74,6 +79,8 @@ option{background:var(--paper)}
 <section class="panel"><div class="row"><h2 id="heading"></h2><button class="link" onclick="pickDate()">Go to date</button></div>
 <div id="summary" class="muted" style="margin:4px 0 18px"></div><div id="tasks"></div></section>
 <aside>
+<section class="panel"><div class="row"><h2>My topics</h2><button class="link" onclick="topics()">Manage</button></div>
+<small>Pick a topic to add a task</small><div id="chips" class="topics"></div></section>
 <section class="panel timer">
 <svg viewBox="0 0 155 190" fill="none" aria-hidden="true"><circle cx="111" cy="46" r="25" fill="#ffcd83"/>
 <path d="M0 190Q70 164 95 118T155 73V190" fill="#528c73"/><path d="M35 190Q65 130 155 145V190" fill="#98c69c"/><path d="M66 190Q110 145 155 159V190" fill="#d8efac"/>
@@ -119,6 +126,16 @@ function notify(s){$('notice').textContent=s;$('notice').hidden=false;clearTimeo
 const storageKey='studyloom-v1'
 try{db=JSON.parse(localStorage.getItem(storageKey))}catch{}
 db??={name:'My study plan',hours:12,focus:25,dark:false,week:1,custom:[],tasks:build(plans[0][1],selected),sample:true}
+const keyOf=s=>s.trim().normalize().toLowerCase()
+const lookup=name=>db.topics.find(t=>keyOf(t.name)===keyOf(name))
+function register(name,color){
+ if(name.trim()&&!lookup(name))db.topics.push({name:name.trim(),color})
+}
+if(!db.topics){
+ db.topics=[]
+ for(const t of db.tasks)register(t.subject,t.color)
+ for(const [,rows] of db.custom)for(const row of rows)register(row[0],row[4])
+}
 function save(){
  try{localStorage.setItem(storageKey,JSON.stringify(db))}
  catch{alert('Browser storage unavailable. Changes will last only until you close this page.')}
@@ -136,12 +153,13 @@ function render(){
  const days=Array.from({length:7},(_,i)=>plus(first,i))
  $('week').innerHTML=days.map(d=>`<button class="day ${selected===d?'active':''}" aria-pressed="${selected===d}" onclick="selectDay('${d}')">${fmt(d,{weekday:'short'})}<b>${date(d).getDate()}</b><i style="background:${db.tasks.some(t=>t.day===d)?'currentColor':'transparent'}"></i></button>`).join('')
  $('heading').textContent=fmt(selected,{weekday:'long',day:'numeric',month:'short'})
+ $('chips').innerHTML=db.topics.map((t,i)=>`<button style="background:${t.color}" onclick="edit(-1,${i})">＋ ${esc(t.name)}</button>`).join('')+'<button style="background:#e7ece9" onclick="topicForm()">＋ New topic</button>'
  const tasks=daily(), count=tasks.filter(t=>t.done).length
  $('summary').textContent=count+' of '+tasks.length+' complete · '+duration(sum(tasks))+' planned'
  $('tasks').innerHTML=tasks.map(t=>{
  const i=db.tasks.indexOf(t)
  return `<div class="entry ${t.done?'done':''}"><input type="checkbox" aria-label="Complete ${esc(t.title)}" ${t.done?'checked':''} onchange="db.tasks[${i}].done=this.checked;save()">
- <button class="task" onclick="edit(${i})"><span class="tag" style="background:${t.color};color:#203238">${esc(t.subject)}</span><br><strong>${esc(t.title)}</strong><small>${t.time} · ${duration(t.minutes)}${t.notes?'\n'+esc(t.notes):''}</small></button>
+ <button class="task" onclick="edit(${i})">${t.subject?'<span class="tag" style="background:'+t.color+';color:#203238">'+esc(t.subject)+'</span><br>':''}<strong>${esc(t.title)}</strong><small>${t.time} · ${duration(t.minutes)}${t.notes?'\n'+esc(t.notes):''}</small></button>
  <button class="link" onclick="edit(${i})">Edit</button></div>`
  }).join('')||'<div class="empty">No sessions planned.<br><button class="link" onclick="templates()">Choose a template</button> or <button class="link" onclick="edit()">Add a task</button></div>'
  const week=db.tasks.filter(t=>days.includes(t.day)), done=sum(week.filter(t=>t.done)), percent=Math.round(done*100/(60*db.hours))
@@ -164,18 +182,57 @@ function dialog(title,html,submit){
 const field=(label,key,v,type='text',attr='')=>`<label>${label}<input required name="${key}" type="${type}" value="${esc(v)}" ${attr}></label>`
 const dayField=()=>field('Date','day',selected,'date','min="1000-01-01" max="9998-12-31"')
 function pickDate(){dialog('Choose a day',dayField()+'<button class="primary">Go</button>',f=>{selected=f.day})}
-function edit(i=-1){
- const t=db.tasks[i]||{title:'',subject:'',time:'17:00',minutes:45,color:'#b2d8ff',notes:''}
+function topics(){
+ dialog('Manage topics','<p class="muted">Add subjects or activities like reading, fitness or interview practice.</p><button type="button" class="primary choice" onclick="topicForm()">＋ Add topic</button>'+
+ db.topics.map((t,i)=>`<div class="entry"><span class="topicName"><span class="tag" style="background:${t.color};color:#203238">${esc(t.name)}</span></span>
+ <button type="button" class="link" onclick="topicForm(${i})">Edit</button>
+ <button type="button" class="danger" onclick="deleteTopic(${i})">Remove</button></div>`).join(''))
+}
+function relabel(old,name,color){
+ for(const t of db.tasks)if(keyOf(t.subject)===keyOf(old)){
+  t.subject=name
+  if(color)t.color=color
+ }
+ for(const [,rows] of db.custom)for(const r of rows)if(keyOf(r[0])===keyOf(old)){
+  r[0]=name
+  if(color)r[4]=color
+ }
+}
+function deleteTopic(i){
+ const t=db.topics[i]
+ if(!confirm('Remove “'+t.name+'” from tasks and saved templates? Tasks and progress will stay.'))return
+ relabel(t.name,'')
+ db.topics.splice(i,1)
+ save();topics()
+}
+function topicForm(i=-1){
+ const t=db.topics[i]||{name:'',color:'#badfd2'}
+ dialog(i<0?'Add topic':'Edit topic',
+ field('Topic name','name',t.name,'text','maxlength="40" placeholder="e.g. Public speaking"')+
+ field('Label colour','color',t.color,'color','style="height:44px"')+
+ '<div class="row"><button class="primary">Save topic</button><button type="button" onclick="topics()">Back</button></div>',f=>{
+ const name=f.name.trim(), found=lookup(name)
+ if(!name||found&&found!==t){alert('Enter a unique topic name.');return false}
+ if(i<0)register(name,f.color)
+ else{relabel(t.name,name,f.color);Object.assign(t,{name,color:f.color})}
+ notify('Topic saved')
+ })
+}
+function edit(i=-1,topicIndex=-1){
+ const topic=db.topics[topicIndex]
+ const t=db.tasks[i]||{title:'',subject:topic?.name||'',time:'17:00',minutes:45,color:topic?.color||'#b2d8ff',notes:''}
  dialog(i<0?'New study task':'Edit task',
  field('Task','title',t.title,'text','maxlength="120"')+
- '<div class="row">'+field('Subject','subject',t.subject,'text','list="subjects" maxlength="40"')+
- '<datalist id="subjects">'+[...new Set(db.tasks.map(x=>x.subject))].map(s=>'<option value="'+esc(s)+'"></option>').join('')+'</datalist>'+
+ '<div class="row">'+`<label>Topic (optional)<input name="subject" list="subjects" maxlength="40" placeholder="Choose or type" value="${esc(t.subject)}" oninput="const match=lookup(this.value);if(match)this.form.elements.color.value=match.color"></label>`+
+ '<datalist id="subjects">'+db.topics.map(s=>'<option value="'+esc(s.name)+'"></option>').join('')+'</datalist>'+
  field('Label colour','color',t.color,'color','style="height:44px"')+'</div>'+
  dayField()+'<div class="row">'+field('Start','time',t.time,'time')+field('Minutes','minutes',t.minutes,'number','min="1" max="1440"')+
  `</div><label>Notes<textarea name="notes" maxlength="2000">${esc(t.notes)}</textarea></label>
  <div class="row"><button class="primary">Save task</button>${i<0?'<label><select name="repeat"><option value="1">Once</option><option value="7">Daily for a week</option><option value="4">Weekly for 4 weeks</option></select></label>':'<button type="button" onclick="removeTask('+i+')">Delete</button>'}</div>`,
  f=>{
- if(!f.title.trim()||!f.subject.trim()){alert('Enter a task and subject.');return false}
+ if(!f.title.trim()){alert('Enter a task name.');return false}
+ f.subject=lookup(f.subject)?.name||f.subject.trim()
+ register(f.subject,f.color)
  const {repeat,...item}=f
  item.minutes=Number(item.minutes)
  if(i>=0)Object.assign(t,item)
@@ -189,7 +246,7 @@ function removeTask(i){
 function templates(){
  const all=plans.concat(db.custom)
  dialog('Study templates','<p class="muted">Add sessions to '+selected+'. Existing tasks stay in place.</p>'+
- all.map(([name,rows],i)=>`<button class="choice" type="button" onclick="applyPlan(${i})">${esc(name)}<small>${rows.length} tasks · ${duration(rows.reduce((s,r)=>s+r[3],0))} · ${esc(rows.map(r=>r[0]).join(', '))}</small></button>${i>=plans.length?'<button type="button" class="link" onclick="removePlan('+(i-plans.length)+')">Delete template</button>':''}`).join('')+
+ all.map(([name,rows],i)=>`<button class="choice" type="button" onclick="applyPlan(${i})">${esc(name)}<small>${rows.length} tasks · ${duration(rows.reduce((s,r)=>s+r[3],0))} · ${esc(rows.map(r=>r[0]).filter(Boolean).join(', ')||'No topic')}</small></button>${i>=plans.length?'<button type="button" class="link" onclick="removePlan('+(i-plans.length)+')">Delete template</button>':''}`).join('')+
  (daily().length?field('Save this day as a template','name','','text','maxlength="60"')+'<button class="primary">Save template</button>':''),f=>{
  if(!f.name?.trim())return false
  db.custom.push([f.name,daily().map(t=>[t.subject,t.title,t.time,t.minutes,t.color,t.notes])])
@@ -200,6 +257,7 @@ function removePlan(i){if(confirm('Delete this template? Scheduled tasks will re
 function applyPlan(i){
  const rows=build(plans.concat(db.custom)[i][1],selected)
  const fresh=rows.filter(t=>!daily().some(u=>u.title===t.title&&u.time===t.time&&u.subject===t.subject))
+ for(const t of fresh)register(t.subject,t.color)
  db.tasks.push(...fresh);if(fresh.length)db.sample=false
  $('modal').close();save();notify(fresh.length+' tasks added')
 }
